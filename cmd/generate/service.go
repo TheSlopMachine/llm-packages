@@ -119,6 +119,8 @@ type serviceData struct {
 	Command string
 	// RCName is the FreeBSD rc.d name: rc variables allow no dashes.
 	RCName string
+	// PidFile holds the pid of the FreeBSD daemon supervisor.
+	PidFile string
 	// Restart adds a restart of a running service to an install script.
 	Restart bool
 }
@@ -138,6 +140,7 @@ func renderService(release Release, files map[string][]byte) error {
 			Platform: platform,
 			Command:  strings.Join(append([]string{platform.Binaries + "/" + release.Binary}, release.Service.Arguments...), " "),
 			RCName:   strings.ReplaceAll(release.Name, "-", "_"),
+			PidFile:  "/var/run/" + release.Name + "/" + release.Name + ".pid",
 			Restart:  restart,
 		}
 	}

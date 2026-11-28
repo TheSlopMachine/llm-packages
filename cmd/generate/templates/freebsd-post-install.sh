@@ -13,5 +13,9 @@ chown [[.Name]]:[[.Name]] [[.Platform.Configuration]] [[.Platform.State]] [[.Pla
 chmod 0750 [[.Platform.Configuration]] [[.Platform.State]] [[.Platform.Cache]]
 chmod 0640 [[.Platform.Configuration]]/[[.Service.ConfigurationFile]]
 if service [[.RCName]] onestatus >/dev/null 2>&1; then
-	service [[.RCName]] onerestart
+	# pkg kills every process that a script leaves behind, so this script must
+	# not start the service. Stopping only the child makes the daemon
+	# supervisor, which runs outside pkg, start it again with the new binary.
+	# Exit status 1 means no child runs: the supervisor is about to start the new binary.
+	pkill -TERM -P "$(cat [[.PidFile]])" || [ $? -eq 1 ]
 fi

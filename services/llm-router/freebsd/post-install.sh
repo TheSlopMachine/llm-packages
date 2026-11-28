@@ -13,5 +13,9 @@ chown llm-router:llm-router /usr/local/etc/llm-router /var/db/llm-router /var/ca
 chmod 0750 /usr/local/etc/llm-router /var/db/llm-router /var/cache/llm-router
 chmod 0640 /usr/local/etc/llm-router/.env
 if service llm_router onestatus >/dev/null 2>&1; then
-	service llm_router onerestart
+	# pkg kills every process that a script leaves behind, so this script must
+	# not start the service. Stopping only the child makes the daemon
+	# supervisor, which runs outside pkg, start it again with the new binary.
+	# Exit status 1 means no child runs: the supervisor is about to start the new binary.
+	pkill -TERM -P "$(cat /var/run/llm-router/llm-router.pid)" || [ $? -eq 1 ]
 fi

@@ -168,7 +168,7 @@ func TestRenderService(t *testing.T) {
 		"alpine/postupgrade.sh":   {"rc-service --ifstarted llm-tool restart"},
 		"alpine/preremove.sh":     {"rc-service --ifstarted llm-tool stop"},
 		"freebsd/llm_tool":        {"name=llm_tool\n", `llm_tool_env="HOME=/var/db/llm-tool"`, "-T llm-tool /usr/local/bin/llm-tool serve\""},
-		"freebsd/post-install.sh": {"pw useradd llm-tool -g llm-tool -d /var/db/llm-tool", "service llm_tool onerestart"},
+		"freebsd/post-install.sh": {"\nset -e\n", "pw useradd llm-tool -g llm-tool -d /var/db/llm-tool", "pkill -TERM -P \"$(cat /var/run/llm-tool/llm-tool.pid)\" || [ $? -eq 1 ]"},
 	}
 	if len(files) != len(want) {
 		t.Errorf("rendered %d files, want %d: %v", len(files), len(want), keys(files))
@@ -187,6 +187,9 @@ func TestRenderService(t *testing.T) {
 	}
 	if content := string(files[filepath.Join("services", "llm-tool", "alpine", "postinstall.sh")]); strings.Contains(content, "rc-service") {
 		t.Errorf("postinstall restarts the service:\n%s", content)
+	}
+	if content := string(files[filepath.Join("services", "llm-tool", "freebsd", "post-install.sh")]); strings.Contains(content, "onerestart") {
+		t.Errorf("pkg kills a service that its script starts:\n%s", content)
 	}
 
 	none := map[string][]byte{}

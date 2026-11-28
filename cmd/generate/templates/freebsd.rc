@@ -17,7 +17,7 @@ load_rc_config $name
 
 [[.RCName]]_user=[[.Name]]
 [[.RCName]]_env="HOME=[[.Platform.State]]"
-pidfile=/var/run/[[.Name]]/[[.Name]].pid
+pidfile=[[.PidFile]]
 command=/usr/sbin/daemon
 command_args="-f -P ${pidfile} -r -R 5 -S -T [[.Name]] [[.Command]]"
 start_precmd=[[.RCName]]_prestart
