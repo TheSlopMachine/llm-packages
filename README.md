@@ -105,7 +105,7 @@ With Homebrew, run `llm-router set-dashboard-password` and `brew services start 
 }
 ```
 
-Set the password with `sudo llm-router set-dashboard-password`. Settings go into `services.llm-router.settings`: NixOS rewrites `/etc/llm-router/.env` on every switch.
+Set the password with `sudo llm-router passwd`. Settings go into `services.llm-router.settings` without the `LLM_ROUTER_` prefix: NixOS rewrites `/etc/llm-router/.env` on every switch and adds the prefix.
 
 ## Publish an app
 
@@ -119,17 +119,7 @@ An app qualifies when its latest GitHub release has:
 
 Every package places `../share/<app>/package-manager` next to the binary. It holds the package manager name. An app with a self-update reads it and refuses to update itself.
 
-A server app adds `service` to its `apps.json` entry:
-
-```json
-"service": {
-    "arguments": ["serve"],
-    "configuration_file": ".env",
-    "configuration": {"DB_PATH": "{state}/app.sqlite3"}
-}
-```
-
-Packages run `<binary> <arguments>` as the user `<app>` and install `configuration` as `<configuration directory>/<configuration_file>`, owned by that user. `{configuration}`, `{state}` and `{cache}` expand to `/etc/<app>`, `/var/lib/<app>` and `/var/cache/<app>` on Linux, and to `/usr/local/etc/<app>`, `/var/db/<app>` and `/var/cache/<app>` on FreeBSD.
+A server app is built on [lifecycle](https://github.com/TheSlopMachine/lifecycle) and adds `"service": {}` to its `apps.json` entry. Packages run `<binary> serve` as the user `<app>` and install an empty `<configuration directory>/.env`, owned by that user. The binary knows the defaults of a package install and migrates the file on its own. The directories are `/etc/<app>`, `/var/lib/<app>` and `/var/cache/<app>` on Linux, and `/usr/local/etc/<app>`, `/var/db/<app>` and `/var/cache/<app>` on FreeBSD. `lifecycle/packaging` owns these names; the generator imports them.
 
 Add the app to `apps.json`. Then add this step after the release step of the app's workflow:
 

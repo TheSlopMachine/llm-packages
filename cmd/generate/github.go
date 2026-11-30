@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/TheSlopMachine/lifecycle/packaging"
 )
 
 type gitHubClient struct {
@@ -38,13 +40,13 @@ func (client *gitHubClient) latestRelease(app App) (Release, error) {
 	}
 
 	downloadBase := fmt.Sprintf("https://github.com/%s/releases/download/%s/", app.Repository, latest.TagName)
-	checksums, err := client.get(downloadBase + "checksums.txt")
+	checksums, err := client.get(downloadBase + packaging.ChecksumsAssetName)
 	if err != nil {
 		return Release{}, err
 	}
 	assets, err := parseChecksums(string(checksums), app.Binary, downloadBase)
 	if err != nil {
-		return Release{}, fmt.Errorf("checksums.txt of %s: %w", latest.TagName, err)
+		return Release{}, fmt.Errorf("%s of %s: %w", packaging.ChecksumsAssetName, latest.TagName, err)
 	}
 	return Release{App: app, Version: version, Tag: latest.TagName, Assets: assets}, nil
 }

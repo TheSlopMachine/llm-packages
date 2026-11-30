@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -102,7 +103,7 @@ func TestRenderScoop(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(manifest)
-	for _, want := range []string{`"64bit"`, `"arm64"`, `"extract_to": "bin"`, `"bin": "bin\\llm-tool.exe"`, `$dir\\share\\llm-tool\\package-manager`} {
+	for _, want := range []string{`"64bit"`, `"arm64"`, `"extract_to": "bin"`, `"bin": "bin\\llm-tool.exe"`, `$dir\\share\\llm-tool\\package-manager\" -Value Scoop`} {
 		if !strings.Contains(text, want) {
 			t.Errorf("manifest misses %s:\n%s", want, text)
 		}
@@ -118,13 +119,34 @@ func TestRenderScoop(t *testing.T) {
 }
 
 func testService() *Service {
-	return &Service{
-		Arguments:         []string{"serve"},
-		ConfigurationFile: ".env",
-		Configuration: map[string]string{
-			"DB_PATH":  "{state}/tool.sqlite3",
-			"KEY_FILE": "{configuration}/key",
-		},
+	return newService("llm-tool")
+}
+
+func TestNewServiceFollowsLifecycle(t *testing.T) {
+	service := newService("llm-tool")
+	if strings.Join(service.Arguments, " ") != "serve" || service.ConfigurationFile != ".env" || service.EnvironmentPrefix != "LLM_TOOL_" {
+		t.Errorf("service = %+v", service)
+	}
+}
+
+func TestLoadAppsFillsService(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "apps.json")
+	write := func(service string) {
+		content := `{"apps":[{"name":"llm-tool","repository":"a/b","binary":"llm-tool","description":"d","homepage":"h","license":"MIT","service":` + service + `}]}`
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(`{}`)
+	apps, err := loadApps(path)
+	if err != nil || apps[0].Service == nil || apps[0].Service.EnvironmentPrefix != "LLM_TOOL_" {
+		t.Fatalf("loadApps = %+v, %v", apps, err)
+	}
+	for _, service := range []string{`{"arguments":["serve"]}`, `{"configuration":{"A":"b"}}`} {
+		write(service)
+		if _, err := loadApps(path); err == nil {
+			t.Errorf("loadApps accepted service %s", service)
+		}
 	}
 }
 
@@ -137,7 +159,7 @@ func TestRenderFormulaService(t *testing.T) {
 	}
 	text := string(formula)
 	for _, want := range []string{
-		`(share/"llm-tool/package-manager").write "Homebrew\n"`,
+		`(prefix/"share/llm-tool/package-manager").write "Homebrew\n"`,
 		`run [opt_bin/"llm-tool", "serve"]`,
 		`log_path var/"log/llm-tool.log"`,
 	} {
@@ -156,13 +178,13 @@ func TestRenderService(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string][]string{
-		"linux/configuration":     {"DB_PATH=/var/lib/llm-tool/tool.sqlite3\nKEY_FILE=/etc/llm-tool/key\n"},
-		"freebsd/configuration":   {"DB_PATH=/var/db/llm-tool/tool.sqlite3\nKEY_FILE=/usr/local/etc/llm-tool/key\n"},
+		"linux/configuration":     {"# Package configuration. The service and `sudo llm-tool` read this file.\n"},
+		"freebsd/configuration":   {"`sudo llm-tool config list` shows every setting and its default.\n"},
 		"linux/llm-tool.service":  {"Description=Tool 100%%\n", "ExecStart=/usr/bin/llm-tool serve\n", "User=llm-tool\n"},
 		"linux/postinstall.sh":    {"useradd --system --gid llm-tool --home-dir /var/lib/llm-tool", "chown llm-tool:llm-tool /etc/llm-tool /var/lib/llm-tool /var/cache/llm-tool /etc/llm-tool/.env\n", "systemctl try-restart llm-tool.service"},
 		"linux/preremove.sh":      {"systemctl disable --now llm-tool.service"},
 		"linux/postremove.sh":     {"systemctl daemon-reload"},
-		"alpine/llm-tool.initd":   {"command=/usr/bin/llm-tool\n", "command_args='serve'\n", "export HOME=/var/lib/llm-tool\n"},
+		"alpine/llm-tool.initd":   {"command=/usr/bin/llm-tool\n", "command_args='serve'\n", "export HOME=/var/lib/llm-tool\n", "output_log=/var/log/llm-tool/llm-tool.log\n"},
 		"alpine/preinstall.sh":    {"adduser -S -D -H -h /var/lib/llm-tool"},
 		"alpine/postinstall.sh":   {"chown llm-tool:llm-tool /var/lib/llm-tool /var/cache/llm-tool /etc/llm-tool/.env\n"},
 		"alpine/postupgrade.sh":   {"rc-service --ifstarted llm-tool restart"},
@@ -195,28 +217,6 @@ func TestRenderService(t *testing.T) {
 	none := map[string][]byte{}
 	if err := renderService(testRelease("linux_amd64"), none); err != nil || len(none) != 0 {
 		t.Errorf("release without service: files = %v, err = %v; want none", keys(none), err)
-	}
-}
-
-func TestServiceValidateRejects(t *testing.T) {
-	cases := map[string]func(*Service){
-		"no arguments":        func(service *Service) { service.Arguments = nil },
-		"argument with space": func(service *Service) { service.Arguments = []string{"serve now"} },
-		"file path":           func(service *Service) { service.ConfigurationFile = "../.env" },
-		"dots only":           func(service *Service) { service.ConfigurationFile = ".." },
-		"lowercase key":       func(service *Service) { service.Configuration["db"] = "x" },
-		"unknown placeholder": func(service *Service) { service.Configuration["LOG"] = "{logs}/x" },
-		"quote":               func(service *Service) { service.Configuration["NAME"] = `a"b` },
-	}
-	for name, change := range cases {
-		service := testService()
-		change(service)
-		if err := service.validate(); err == nil {
-			t.Errorf("%s: expected an error", name)
-		}
-	}
-	if err := testService().validate(); err != nil {
-		t.Errorf("valid service: %v", err)
 	}
 }
 

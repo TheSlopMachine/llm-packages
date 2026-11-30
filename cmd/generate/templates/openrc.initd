@@ -7,8 +7,8 @@ command_args=[[shell (join .Service.Arguments " ")]]
 command_user=[[.Name]]:[[.Name]]
 supervisor=supervise-daemon
 respawn_delay=5
-output_log=/var/log/[[.Name]]/[[.Name]].log
-error_log=/var/log/[[.Name]]/[[.Name]].log
+output_log=[[.LogPath]]
+error_log=[[.LogPath]]
 export HOME=[[.Platform.State]]
 
 depend() {

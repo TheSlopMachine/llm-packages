@@ -8,6 +8,6 @@ chmod 0750 [[.Platform.State]] [[.Platform.Cache]]
 chmod 0640 [[.Platform.Configuration]]/[[.Service.ConfigurationFile]]
 [[- if .Restart]]
 if [ -d /run/openrc ]; then
-	rc-service --ifstarted [[.Name]] restart
+	rc-service --ifstarted [[.OpenRCService]] restart
 fi
 [[- end]]

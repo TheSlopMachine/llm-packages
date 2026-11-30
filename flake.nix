@@ -84,7 +84,7 @@
               type = lib.types.attrsOf lib.types.str;
               default = { };
               example = { HOST = "0.0.0.0"; };
-              description = "Lines added to /etc/${name}/${service.configuration_file}. They win over the package defaults.";
+              description = "Settings written to /etc/${name}/${service.configuration_file} with the ${service.environment_prefix} prefix. They win over the package defaults.";
             };
           };
 
@@ -102,7 +102,7 @@
             # The same file as in the Linux packages. The owner lets `sudo ${name}` act as the service user.
             environment.etc."${name}/${service.configuration_file}" = {
               text = builtins.readFile (./services + "/${name}/linux/configuration")
-                + lib.concatStrings (lib.mapAttrsToList (key: value: "${key}=${value}\n") cfg.settings);
+                + lib.concatStrings (lib.mapAttrsToList (key: value: "${service.environment_prefix}${key}=${value}\n") cfg.settings);
               mode = "0640";
               user = name;
               group = name;

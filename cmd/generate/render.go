@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"text/template"
+
+	"github.com/TheSlopMachine/lifecycle/packaging"
 )
 
 // scoopArchitectures maps Scoop architecture names to release platforms.
@@ -43,6 +45,7 @@ func renderScoop(release Release) ([]byte, error) {
 	if len(architectures) == 0 {
 		return nil, nil
 	}
+	marker := strings.ReplaceAll(packaging.MarkerSubpath(release.Name), "/", `\`)
 	manifest := scoopManifest{
 		Version:      release.Version,
 		Description:  release.Description,
@@ -55,8 +58,8 @@ func renderScoop(release Release) ([]byte, error) {
 		ExtractTo: "bin",
 		Bin:       `bin\` + release.Binary + ".exe",
 		PostInstall: []string{
-			fmt.Sprintf(`New-Item -ItemType Directory -Force -Path "$dir\share\%s" | Out-Null`, release.Name),
-			fmt.Sprintf(`Set-Content -Path "$dir\share\%s\package-manager" -Value Scoop`, release.Name),
+			fmt.Sprintf(`New-Item -ItemType Directory -Force -Path (Split-Path "$dir\%s") | Out-Null`, marker),
+			fmt.Sprintf(`Set-Content -Path "$dir\%s" -Value %s`, marker, packaging.ManagerScoop),
 		},
 	}
 	data, err := json.MarshalIndent(manifest, "", "    ")
@@ -68,7 +71,10 @@ func renderScoop(release Release) ([]byte, error) {
 
 type formulaData struct {
 	Release
-	Class      string
+	Class string
+	// Marker is the package marker below the formula prefix.
+	Marker     string
+	Manager    string
 	MacArm     *Asset
 	MacIntel   *Asset
 	LinuxArm   *Asset
@@ -119,8 +125,8 @@ class {{.Class}} < Formula
 
   def install
     bin.install {{ruby .Binary}}
-    (share/{{ruby .Name}}).mkpath
-    (share/{{ruby (print .Name "/package-manager")}}).write "Homebrew\n"
+    (prefix/{{ruby .Marker}}).dirname.mkpath
+    (prefix/{{ruby .Marker}}).write {{ruby (print .Manager "\n")}}
   end
 {{- with .Service}}
 
@@ -143,6 +149,8 @@ func renderFormula(release Release) ([]byte, error) {
 	data := formulaData{
 		Release:    release,
 		Class:      formulaClass(release.Name),
+		Marker:     packaging.MarkerSubpath(release.Name),
+		Manager:    packaging.ManagerHomebrew,
 		MacArm:     assetPointer(release, "darwin_arm64"),
 		MacIntel:   assetPointer(release, "darwin_amd64"),
 		LinuxArm:   assetPointer(release, "linux_arm64"),

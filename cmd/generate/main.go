@@ -7,11 +7,13 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"sort"
 	"strings"
@@ -87,14 +89,17 @@ func loadApps(path string) ([]App, error) {
 	var document struct {
 		Apps []App `json:"apps"`
 	}
-	if err := json.Unmarshal(data, &document); err != nil {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&document); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	if len(document.Apps) == 0 {
 		return nil, fmt.Errorf("%s: no apps", path)
 	}
 	seen := map[string]bool{}
-	for _, app := range document.Apps {
+	for index := range document.Apps {
+		app := &document.Apps[index]
 		if !namePattern.MatchString(app.Name) {
 			return nil, fmt.Errorf("%s: invalid app name %q", path, app.Name)
 		}
@@ -106,9 +111,10 @@ func loadApps(path string) ([]App, error) {
 			return nil, fmt.Errorf("%s: app %q misses a required field", path, app.Name)
 		}
 		if app.Service != nil {
-			if err := app.Service.validate(); err != nil {
-				return nil, fmt.Errorf("%s: app %q: %w", path, app.Name, err)
+			if !reflect.DeepEqual(*app.Service, Service{}) {
+				return nil, fmt.Errorf("%s: app %q: give \"service\" as an empty object: lifecycle owns its fields", path, app.Name)
 			}
+			app.Service = newService(app.Name)
 		}
 	}
 	return document.Apps, nil

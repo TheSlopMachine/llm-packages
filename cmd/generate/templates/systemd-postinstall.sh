@@ -15,5 +15,5 @@ chmod 0750 [[.Platform.Configuration]] [[.Platform.State]] [[.Platform.Cache]]
 chmod 0640 [[.Platform.Configuration]]/[[.Service.ConfigurationFile]]
 if [ -d /run/systemd/system ]; then
 	systemctl daemon-reload
-	systemctl try-restart [[.Name]].service
+	systemctl try-restart [[.Unit]]
 fi

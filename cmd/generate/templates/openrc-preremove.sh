@@ -3,5 +3,5 @@
 # Stops the service before removal. The service user and its data stay.
 set -e
 if [ -d /run/openrc ]; then
-	rc-service --ifstarted [[.Name]] stop
+	rc-service --ifstarted [[.OpenRCService]] stop
 fi

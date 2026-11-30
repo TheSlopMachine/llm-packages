@@ -19,7 +19,7 @@ Rules for AI agents in `llm-packages/`.
 
 Never edit generated files by hand. Run `go run ./cmd/generate`.
 
-Platform tables live where each format needs them: `render.go` (Scoop, Homebrew), `flake.nix` (Nix), `linux_targets` and `freebsd_targets` in `scripts/`. Service directories per platform live in `service.go`.
+Platform tables live where each format needs them: `render.go` (Scoop, Homebrew), `flake.nix` (Nix), `linux_targets` and `freebsd_targets` in `scripts/`. Service directories, service names, the package marker and the checksum file come from `github.com/TheSlopMachine/lifecycle/packaging`: change them there, never here.
 
 ## Rules
 
