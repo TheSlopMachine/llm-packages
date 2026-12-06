@@ -28,6 +28,12 @@ Platform tables live where each format needs them: `render.go` (Scoop, Homebrew)
 - Use full words in names. Write plain, short sentences in docs and logs.
 - `README.md` holds install commands and the publishing contract. Keep one copy of each fact.
 
+## Git
+
+Read-only git is allowed. Commit only when instructed. Commits carry no AI attribution. Never reset or amend.
+
+Push only under section 4.4 of `../llm-router/AGENTS.md`. Its section 14.1 holds the release order across lifecycle, llm-router and llm-packages.
+
 ## Verify
 
 - `go vet ./...`, `go test ./...`, `gofmt -l .`
