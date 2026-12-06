@@ -18,4 +18,13 @@ if service llm_router onestatus >/dev/null 2>&1; then
 	# supervisor, which runs outside pkg, start it again with the new binary.
 	# Exit status 1 means no child runs: the supervisor is about to start the new binary.
 	pkill -TERM -P "$(cat /var/run/llm-router/llm-router.pid)" || [ $? -eq 1 ]
+	# An upgrade from a package without the update agent leaves it stopped. at(1)
+	# starts it outside pkg: cron runs atrun every five minutes.
+	if ! service llm_router_updater onestatus >/dev/null 2>&1; then
+		if echo "/usr/sbin/service llm_router_updater onestart" | at now; then
+			echo "The update agent starts within five minutes."
+		else
+			echo "Start the update agent: service llm_router_updater onestart" >&2
+		fi
+	fi
 fi

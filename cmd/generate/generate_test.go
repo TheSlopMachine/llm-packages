@@ -217,11 +217,25 @@ func TestRenderService(t *testing.T) {
 	if content := string(files[filepath.Join("services", "llm-tool", "freebsd", "post-install.sh")]); strings.Contains(content, "onerestart") {
 		t.Errorf("pkg kills a service that its script starts:\n%s", content)
 	}
-	// A script that restarts the agent would kill the upgrade the agent runs.
-	for _, script := range []string{"linux/postinstall.sh", "alpine/postupgrade.sh", "freebsd/post-install.sh"} {
-		if content := string(files[filepath.Join("services", "llm-tool", filepath.FromSlash(script))]); strings.Contains(content, "updater") {
-			t.Errorf("%s touches the update agent:\n%s", script, content)
+	// An upgrade starts a stopped agent. A restart would kill the upgrade the agent runs.
+	starts := map[string]string{
+		"linux/postinstall.sh":    "\t\tsystemctl start llm-tool-updater.service\n",
+		"alpine/postupgrade.sh":   "\t\trc-service --ifstopped llm-tool-updater start\n",
+		"freebsd/post-install.sh": "echo \"/usr/sbin/service llm_tool_updater onestart\" | at now",
+	}
+	for script, start := range starts {
+		content := string(files[filepath.Join("services", "llm-tool", filepath.FromSlash(script))])
+		if !strings.Contains(content, start) {
+			t.Errorf("%s misses %q:\n%s", script, start, content)
 		}
+		for _, line := range strings.Split(content, "\n") {
+			if strings.Contains(line, "updater") && strings.Contains(line, "restart") {
+				t.Errorf("%s restarts the update agent: %s", script, line)
+			}
+		}
+	}
+	if content := string(files[filepath.Join("services", "llm-tool", "alpine", "postinstall.sh")]); strings.Contains(content, "updater") {
+		t.Errorf("a fresh install starts the update agent:\n%s", content)
 	}
 
 	none := map[string][]byte{}

@@ -16,4 +16,8 @@ chmod 0640 [[.Platform.Configuration]]/[[.Service.ConfigurationFile]]
 if [ -d /run/systemd/system ]; then
 	systemctl daemon-reload
 	systemctl try-restart [[.Unit]]
+	# An upgrade from a package without the update agent leaves it stopped. A start leaves a running agent alone.
+	if systemctl is-active --quiet [[.Unit]]; then
+		systemctl start [[.UpdaterUnit]]
+	fi
 fi

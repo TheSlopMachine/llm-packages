@@ -16,4 +16,8 @@ chmod 0640 /etc/llm-router/.env
 if [ -d /run/systemd/system ]; then
 	systemctl daemon-reload
 	systemctl try-restart llm-router.service
+	# An upgrade from a package without the update agent leaves it stopped. A start leaves a running agent alone.
+	if systemctl is-active --quiet llm-router.service; then
+		systemctl start llm-router-updater.service
+	fi
 fi

@@ -9,5 +9,9 @@ chmod 0640 [[.Platform.Configuration]]/[[.Service.ConfigurationFile]]
 [[- if .Restart]]
 if [ -d /run/openrc ]; then
 	rc-service --ifstarted [[.OpenRCService]] restart
+	# An upgrade from a package without the update agent leaves it stopped.
+	if rc-service [[.OpenRCService]] status >/dev/null 2>&1; then
+		rc-service --ifstopped [[.UpdaterOpenRCService]] start
+	fi
 fi
 [[- end]]

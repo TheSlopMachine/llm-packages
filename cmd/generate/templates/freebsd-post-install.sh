@@ -18,4 +18,13 @@ if service [[.RCName]] onestatus >/dev/null 2>&1; then
 	# supervisor, which runs outside pkg, start it again with the new binary.
 	# Exit status 1 means no child runs: the supervisor is about to start the new binary.
 	pkill -TERM -P "$(cat [[.PidFile]])" || [ $? -eq 1 ]
+	# An upgrade from a package without the update agent leaves it stopped. at(1)
+	# starts it outside pkg: cron runs atrun every five minutes.
+	if ! service [[.UpdaterRCName]] onestatus >/dev/null 2>&1; then
+		if echo "/usr/sbin/service [[.UpdaterRCName]] onestart" | at now; then
+			echo "The update agent starts within five minutes."
+		else
+			echo "Start the update agent: service [[.UpdaterRCName]] onestart" >&2
+		fi
+	fi
 fi

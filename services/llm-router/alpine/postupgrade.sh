@@ -8,4 +8,8 @@ chmod 0750 /var/lib/llm-router /var/cache/llm-router
 chmod 0640 /etc/llm-router/.env
 if [ -d /run/openrc ]; then
 	rc-service --ifstarted llm-router restart
+	# An upgrade from a package without the update agent leaves it stopped.
+	if rc-service llm-router status >/dev/null 2>&1; then
+		rc-service --ifstopped llm-router-updater start
+	fi
 fi
