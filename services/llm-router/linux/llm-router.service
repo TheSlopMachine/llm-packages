@@ -2,13 +2,13 @@
 [Unit]
 Description=Self-contained OpenAI-compatible LLM routing gateway
 Documentation=https://github.com/TheSlopMachine/llm-router
-Wants=network-online.target
+Wants=network-online.target llm-router-updater.service
 After=network-online.target
 
 [Service]
 User=llm-router
 Group=llm-router
-ExecStart=/usr/bin/llm-router serve
+ExecStart=/usr/bin/llm-router serve --launched-by daemon
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true

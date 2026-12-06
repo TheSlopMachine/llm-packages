@@ -3,7 +3,7 @@
 
 description='Self-contained OpenAI-compatible LLM routing gateway'
 command=/usr/bin/llm-router
-command_args='serve'
+command_args='serve --launched-by daemon'
 command_user=llm-router:llm-router
 supervisor=supervise-daemon
 respawn_delay=5
@@ -13,6 +13,7 @@ export HOME=/var/lib/llm-router
 
 depend() {
 	need net
+	want llm-router-updater
 	after firewall
 }
 

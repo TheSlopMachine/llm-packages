@@ -124,7 +124,7 @@ func testService() *Service {
 
 func TestNewServiceFollowsLifecycle(t *testing.T) {
 	service := newService("llm-tool")
-	if strings.Join(service.Arguments, " ") != "serve" || service.ConfigurationFile != ".env" || service.EnvironmentPrefix != "LLM_TOOL_" {
+	if strings.Join(service.Arguments, " ") != "serve --launched-by daemon" || service.ConfigurationFile != ".env" || service.EnvironmentPrefix != "LLM_TOOL_" {
 		t.Errorf("service = %+v", service)
 	}
 }
@@ -178,19 +178,23 @@ func TestRenderService(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string][]string{
-		"linux/configuration":     {"# Package configuration. The service and `sudo llm-tool` read this file.\n"},
-		"freebsd/configuration":   {"`sudo llm-tool config list` shows every setting and its default.\n"},
-		"linux/llm-tool.service":  {"Description=Tool 100%%\n", "ExecStart=/usr/bin/llm-tool serve\n", "User=llm-tool\n"},
-		"linux/postinstall.sh":    {"useradd --system --gid llm-tool --home-dir /var/lib/llm-tool", "chown llm-tool:llm-tool /etc/llm-tool /var/lib/llm-tool /var/cache/llm-tool /etc/llm-tool/.env\n", "systemctl try-restart llm-tool.service"},
-		"linux/preremove.sh":      {"systemctl disable --now llm-tool.service"},
-		"linux/postremove.sh":     {"systemctl daemon-reload"},
-		"alpine/llm-tool.initd":   {"command=/usr/bin/llm-tool\n", "command_args='serve'\n", "export HOME=/var/lib/llm-tool\n", "output_log=/var/log/llm-tool/llm-tool.log\n"},
-		"alpine/preinstall.sh":    {"adduser -S -D -H -h /var/lib/llm-tool"},
-		"alpine/postinstall.sh":   {"chown llm-tool:llm-tool /var/lib/llm-tool /var/cache/llm-tool /etc/llm-tool/.env\n"},
-		"alpine/postupgrade.sh":   {"rc-service --ifstarted llm-tool restart"},
-		"alpine/preremove.sh":     {"rc-service --ifstarted llm-tool stop"},
-		"freebsd/llm_tool":        {"name=llm_tool\n", `llm_tool_env="HOME=/var/db/llm-tool"`, "-T llm-tool /usr/local/bin/llm-tool serve\""},
-		"freebsd/post-install.sh": {"\nset -e\n", "pw useradd llm-tool -g llm-tool -d /var/db/llm-tool", "pkill -TERM -P \"$(cat /var/run/llm-tool/llm-tool.pid)\" || [ $? -eq 1 ]"},
+		"linux/configuration":            {"# Package configuration. The service and `sudo llm-tool` read this file.\n"},
+		"freebsd/configuration":          {"`sudo llm-tool config list` shows every setting and its default.\n"},
+		"linux/llm-tool.service":         {"Description=Tool 100%%\n", "Wants=network-online.target llm-tool-updater.service\n", "ExecStart=/usr/bin/llm-tool serve --launched-by daemon\n", "User=llm-tool\n"},
+		"linux/llm-tool-updater.service": {"Environment=LLM_TOOL_CONFIGURATION_FILE=/etc/llm-tool/.env\n", "ExecStart=/usr/bin/llm-tool update-agent\n", "Restart=always\n", "StartLimitIntervalSec=0\n"},
+		"linux/postinstall.sh":           {"useradd --system --gid llm-tool --home-dir /var/lib/llm-tool", "chown llm-tool:llm-tool /etc/llm-tool /var/lib/llm-tool /var/cache/llm-tool /etc/llm-tool/.env\n", "systemctl try-restart llm-tool.service"},
+		"linux/preremove.sh":             {"systemctl disable --now llm-tool.service\n", "systemctl stop llm-tool-updater.service\n"},
+		"linux/postremove.sh":            {"systemctl daemon-reload"},
+		"alpine/llm-tool.initd":          {"command=/usr/bin/llm-tool\n", "command_args='serve --launched-by daemon'\n", "export HOME=/var/lib/llm-tool\n", "output_log=/var/log/llm-tool/llm-tool.log\n", "want llm-tool-updater\n"},
+		"alpine/llm-tool-updater.initd":  {"command=/usr/bin/llm-tool\n", "command_args='update-agent'\n", "respawn_max=0\n", "output_log=/var/log/llm-tool-updater.log\n", "export 'LLM_TOOL_CONFIGURATION_FILE=/etc/llm-tool/.env'\n"},
+		"alpine/preinstall.sh":           {"adduser -S -D -H -h /var/lib/llm-tool"},
+		"alpine/postinstall.sh":          {"chown llm-tool:llm-tool /var/lib/llm-tool /var/cache/llm-tool /etc/llm-tool/.env\n"},
+		"alpine/postupgrade.sh":          {"rc-service --ifstarted llm-tool restart"},
+		"alpine/preremove.sh":            {"rc-service --ifstarted llm-tool stop\n", "rc-service --ifstarted llm-tool-updater stop\n"},
+		"freebsd/llm_tool":               {"name=llm_tool\n", "# REQUIRE: LOGIN NETWORKING llm_tool_updater\n", `llm_tool_env="HOME=/var/db/llm-tool"`, "-T llm-tool /usr/local/bin/llm-tool serve --launched-by daemon\"", "service llm_tool_updater onestatus >/dev/null 2>&1 || service llm_tool_updater onestart\n"},
+		"freebsd/llm_tool_updater":       {"name=llm_tool_updater\n", ": ${llm_tool_updater_enable:=${llm_tool_enable:-NO}}\n", "llm_tool_updater_env='LLM_TOOL_CONFIGURATION_FILE=/usr/local/etc/llm-tool/.env'\n", "pidfile=/var/run/llm-tool-updater.pid\n", "-T llm-tool-updater /usr/local/bin/llm-tool update-agent\""},
+		"freebsd/post-install.sh":        {"\nset -e\n", "pw useradd llm-tool -g llm-tool -d /var/db/llm-tool", "pkill -TERM -P \"$(cat /var/run/llm-tool/llm-tool.pid)\" || [ $? -eq 1 ]"},
+		"freebsd/pre-deinstall.sh":       {"if [ -n \"${PKG_UPGRADE:-}\" ]; then\n\texit 0\n", "for service in llm_tool llm_tool_updater; do\n"},
 	}
 	if len(files) != len(want) {
 		t.Errorf("rendered %d files, want %d: %v", len(files), len(want), keys(files))
@@ -212,6 +216,12 @@ func TestRenderService(t *testing.T) {
 	}
 	if content := string(files[filepath.Join("services", "llm-tool", "freebsd", "post-install.sh")]); strings.Contains(content, "onerestart") {
 		t.Errorf("pkg kills a service that its script starts:\n%s", content)
+	}
+	// A script that restarts the agent would kill the upgrade the agent runs.
+	for _, script := range []string{"linux/postinstall.sh", "alpine/postupgrade.sh", "freebsd/post-install.sh"} {
+		if content := string(files[filepath.Join("services", "llm-tool", filepath.FromSlash(script))]); strings.Contains(content, "updater") {
+			t.Errorf("%s touches the update agent:\n%s", script, content)
+		}
 	}
 
 	none := map[string][]byte{}

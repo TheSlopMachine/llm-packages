@@ -73,12 +73,15 @@ type formulaData struct {
 	Release
 	Class string
 	// Marker is the package marker below the formula prefix.
-	Marker     string
-	Manager    string
-	MacArm     *Asset
-	MacIntel   *Asset
-	LinuxArm   *Asset
-	LinuxIntel *Asset
+	Marker  string
+	Manager string
+	// ServeArguments start the Homebrew service. lifecycle supervises no
+	// launchd service, so the server runs as a foreground one.
+	ServeArguments []string
+	MacArm         *Asset
+	MacIntel       *Asset
+	LinuxArm       *Asset
+	LinuxIntel     *Asset
 }
 
 var formulaTemplate = template.Must(template.New("formula").Funcs(template.FuncMap{"ruby": rubyString}).Parse(
@@ -131,7 +134,7 @@ class {{.Class}} < Formula
 {{- with .Service}}
 
   service do
-    run [opt_bin/{{ruby $.Binary}}{{range .Arguments}}, {{ruby .}}{{end}}]
+    run [opt_bin/{{ruby $.Binary}}{{range $.ServeArguments}}, {{ruby .}}{{end}}]
     keep_alive crashed: true
     log_path var/{{ruby (print "log/" $.Name ".log")}}
     error_log_path var/{{ruby (print "log/" $.Name ".log")}}
@@ -147,14 +150,15 @@ end
 // renderFormula returns nil when the release has no macOS or 64-bit Linux archive.
 func renderFormula(release Release) ([]byte, error) {
 	data := formulaData{
-		Release:    release,
-		Class:      formulaClass(release.Name),
-		Marker:     packaging.MarkerSubpath(release.Name),
-		Manager:    packaging.ManagerHomebrew,
-		MacArm:     assetPointer(release, "darwin_arm64"),
-		MacIntel:   assetPointer(release, "darwin_amd64"),
-		LinuxArm:   assetPointer(release, "linux_arm64"),
-		LinuxIntel: assetPointer(release, "linux_amd64"),
+		Release:        release,
+		Class:          formulaClass(release.Name),
+		Marker:         packaging.MarkerSubpath(release.Name),
+		Manager:        packaging.ManagerHomebrew,
+		ServeArguments: packaging.ServeArguments,
+		MacArm:         assetPointer(release, "darwin_arm64"),
+		MacIntel:       assetPointer(release, "darwin_amd64"),
+		LinuxArm:       assetPointer(release, "linux_arm64"),
+		LinuxIntel:     assetPointer(release, "linux_amd64"),
 	}
 	if data.MacArm == nil && data.MacIntel == nil && data.LinuxArm == nil && data.LinuxIntel == nil {
 		return nil, nil

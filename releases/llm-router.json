@@ -7,15 +7,12 @@
     "license": "MIT",
     "service": {
         "arguments": [
-            "serve"
+            "serve",
+            "--launched-by",
+            "daemon"
         ],
         "configuration_file": ".env",
-        "configuration": {
-            "CACHE_PATH": "{cache}/llm-router.cache.sqlite3",
-            "CREDENTIALS_KEY_FILE": "{configuration}/credentials.key",
-            "DB_PATH": "{state}/llm-router.sqlite3",
-            "EVENTS_PATH": "{state}/llm-router.events.sqlite3"
-        }
+        "environment_prefix": "LLM_ROUTER_"
     },
     "version": "1.1",
     "tag": "v1.1",

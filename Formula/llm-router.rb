@@ -29,8 +29,8 @@ class LlmRouter < Formula
 
   def install
     bin.install "llm-router"
-    (share/"llm-router").mkpath
-    (share/"llm-router/package-manager").write "Homebrew\n"
+    (prefix/"share/llm-router/package-manager").dirname.mkpath
+    (prefix/"share/llm-router/package-manager").write "Homebrew\n"
   end
 
   service do

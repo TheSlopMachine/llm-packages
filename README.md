@@ -117,9 +117,9 @@ An app qualifies when its latest GitHub release has:
 - one archive per platform named `<binary>_<goos>_<goarch>.zip` with the binary at the archive root;
 - `checksums.txt` with `<sha256>  <path>/<archive>` lines.
 
-Every package places `../share/<app>/package-manager` next to the binary. It holds the package manager name. An app with a self-update reads it and refuses to update itself.
+Every package places `../share/<app>/package-manager` next to the binary. It holds the package manager name. An app with a self-update reads it and updates through that manager.
 
-A server app is built on [lifecycle](https://github.com/TheSlopMachine/lifecycle) and adds `"service": {}` to its `apps.json` entry. Packages run `<binary> serve` as the user `<app>` and install an empty `<configuration directory>/.env`, owned by that user. The binary knows the defaults of a package install and migrates the file on its own. The directories are `/etc/<app>`, `/var/lib/<app>` and `/var/cache/<app>` on Linux, and `/usr/local/etc/<app>`, `/var/db/<app>` and `/var/cache/<app>` on FreeBSD. `lifecycle/packaging` owns these names; the generator imports them.
+A server app is built on [lifecycle](https://github.com/TheSlopMachine/lifecycle) and adds `"service": {}` to its `apps.json` entry. Packages run `<binary> serve --launched-by daemon` as the user `<app>`. A second service runs `<binary> update-agent` as root: it upgrades the package when the app asks. Packages install an empty `<configuration directory>/.env`, owned by that user. The binary knows the defaults of a package install and migrates the file on its own. The directories are `/etc/<app>`, `/var/lib/<app>` and `/var/cache/<app>` on Linux, and `/usr/local/etc/<app>`, `/var/db/<app>` and `/var/cache/<app>` on FreeBSD. `lifecycle/packaging` owns these names; the generator imports them.
 
 Add the app to `apps.json`. Then add this step after the release step of the app's workflow:
 

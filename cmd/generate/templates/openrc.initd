@@ -13,6 +13,7 @@ export HOME=[[.Platform.State]]
 
 depend() {
 	need net
+	want [[.UpdaterOpenRCService]]
 	after firewall
 }
 

@@ -64,15 +64,18 @@ for record in "${records[@]}"; do
 
 		services="services/$name/freebsd"
 		post_install=""
+		pre_deinstall=""
 		if [[ $(jq '.service != null' "$record") == true ]]; then
 			rc_name=${name//-/_}
 			configuration_file=$(jq -r .service.configuration_file "$record")
 			mkdir -p "$stage/etc/rc.d" "$stage/etc/$name"
 			install -m 755 "$services/$rc_name" "$stage/etc/rc.d/$rc_name"
+			install -m 755 "$services/${rc_name}_updater" "$stage/etc/rc.d/${rc_name}_updater"
 			install -m 640 "$services/configuration" "$stage/etc/$name/$configuration_file"
 			# @config keeps local edits of the configuration across upgrades.
-			printf '@mode 0755\netc/rc.d/%s\n@mode 0640\n@config etc/%s/%s\n' "$rc_name" "$name" "$configuration_file" >>"$directory/plist"
+			printf '@mode 0755\netc/rc.d/%s\netc/rc.d/%s_updater\n@mode 0640\n@config etc/%s/%s\n' "$rc_name" "$rc_name" "$name" "$configuration_file" >>"$directory/plist"
 			post_install="$services/post-install.sh"
+			pre_deinstall="$services/pre-deinstall.sh"
 		fi
 
 		jq -n \
@@ -80,6 +83,7 @@ for record in "${records[@]}"; do
 			--arg abi "$abi" \
 			--arg maintainer "$maintainer" \
 			--rawfile post_install "${post_install:-/dev/null}" \
+			--rawfile pre_deinstall "${pre_deinstall:-/dev/null}" \
 			'$release[0] as $release | {
 				name: $release.name,
 				origin: ("theslopmachine/" + $release.name),
@@ -93,7 +97,7 @@ for record in "${records[@]}"; do
 				licenselogic: "single",
 				licenses: [$release.license],
 				categories: ["sysutils"]
-			} + (if $post_install == "" then {} else {scripts: {"post-install": $post_install}} end)' >"$directory/+MANIFEST"
+			} + (if $post_install == "" then {} else {scripts: {"post-install": $post_install, "pre-deinstall": $pre_deinstall}} end)' >"$directory/+MANIFEST"
 	done
 done
 rm -rf "$work/archives"

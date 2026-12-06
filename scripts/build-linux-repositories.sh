@@ -114,7 +114,10 @@ for record in "${records[@]}"; do
 			+ (if $release.service == null then [] else [
 				{src: ($services + "/linux/" + $name + ".service"), dst: ("/usr/lib/systemd/system/" + $name + ".service"), packager: "deb", file_info: {mode: 420}},
 				{src: ($services + "/linux/" + $name + ".service"), dst: ("/usr/lib/systemd/system/" + $name + ".service"), packager: "rpm", file_info: {mode: 420}},
+				{src: ($services + "/linux/" + $name + "-updater.service"), dst: ("/usr/lib/systemd/system/" + $name + "-updater.service"), packager: "deb", file_info: {mode: 420}},
+				{src: ($services + "/linux/" + $name + "-updater.service"), dst: ("/usr/lib/systemd/system/" + $name + "-updater.service"), packager: "rpm", file_info: {mode: 420}},
 				{src: ($services + "/alpine/" + $name + ".initd"), dst: ("/etc/init.d/" + $name), packager: "apk", file_info: {mode: 493}},
+				{src: ($services + "/alpine/" + $name + "-updater.initd"), dst: ("/etc/init.d/" + $name + "-updater"), packager: "apk", file_info: {mode: 493}},
 				# apk resets package directories after the scripts run, so the package itself gives this one to the service user.
 				{dst: ("/etc/" + $name), type: "dir", packager: "apk", file_info: {mode: 488, owner: $name, group: $name}},
 				{src: ($services + "/linux/configuration"), dst: ("/etc/" + $name + "/" + $release.service.configuration_file), type: "config|noreplace", file_info: {mode: 416}}

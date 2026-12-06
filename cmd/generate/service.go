@@ -26,7 +26,7 @@ type Service struct {
 // newService returns the service of app name.
 func newService(name string) *Service {
 	return &Service{
-		Arguments:         packaging.ServeArguments,
+		Arguments:         packaging.ServiceArguments,
 		ConfigurationFile: packaging.ConfigurationFileName,
 		EnvironmentPrefix: configuration.Prefix(name),
 	}
@@ -85,6 +85,18 @@ type serviceData struct {
 	PidFile string
 	// Restart adds a restart of a running service to an install script.
 	Restart bool
+	// The update agent runs as root next to the service and upgrades the
+	// package when the service asks. Its names follow the packaging contract.
+	UpdaterArguments     []string
+	UpdaterCommand       string
+	UpdaterUnit          string
+	UpdaterOpenRCService string
+	UpdaterLogPath       string
+	UpdaterRCName        string
+	UpdaterPidFile       string
+	// ConfigurationVariable names the configuration file for the agent:
+	// root would otherwise read its own file first.
+	ConfigurationVariable string
 }
 
 // renderService adds the service files of one release to files. Releases
@@ -103,16 +115,25 @@ func renderService(release Release, files map[string][]byte) error {
 		return err
 	}
 	newData := func(platform servicePlatform, restart bool) serviceData {
+		binary := platform.Binaries + "/" + release.Binary
 		return serviceData{
-			Release:       release,
-			Platform:      platform,
-			Command:       strings.Join(append([]string{platform.Binaries + "/" + release.Binary}, release.Service.Arguments...), " "),
-			Unit:          packaging.SystemdUnit(release.Name),
-			OpenRCService: packaging.OpenRCService(release.Name),
-			LogPath:       packaging.OpenRCLogPath(release.Name),
-			RCName:        packaging.RCService(release.Name),
-			PidFile:       "/var/run/" + release.Name + "/" + release.Name + ".pid",
-			Restart:       restart,
+			Release:               release,
+			Platform:              platform,
+			Command:               strings.Join(append([]string{binary}, release.Service.Arguments...), " "),
+			Unit:                  packaging.SystemdUnit(release.Name),
+			OpenRCService:         packaging.OpenRCService(release.Name),
+			LogPath:               packaging.OpenRCLogPath(release.Name),
+			RCName:                packaging.RCService(release.Name),
+			PidFile:               "/var/run/" + release.Name + "/" + release.Name + ".pid",
+			Restart:               restart,
+			UpdaterArguments:      packaging.UpdaterArguments,
+			UpdaterCommand:        strings.Join(append([]string{binary}, packaging.UpdaterArguments...), " "),
+			UpdaterUnit:           packaging.UpdaterSystemdUnit(release.Name),
+			UpdaterOpenRCService:  packaging.UpdaterOpenRCService(release.Name),
+			UpdaterLogPath:        packaging.UpdaterOpenRCLogPath(release.Name),
+			UpdaterRCName:         packaging.UpdaterRCService(release.Name),
+			UpdaterPidFile:        "/var/run/" + packaging.UpdaterOpenRCService(release.Name) + ".pid",
+			ConfigurationVariable: release.Service.EnvironmentPrefix + configuration.FileVariable + "=" + platform.Configuration + "/" + release.Service.ConfigurationFile,
 		}
 	}
 
@@ -126,16 +147,20 @@ func renderService(release Release, files map[string][]byte) error {
 		data     serviceData
 	}{
 		{"linux/" + packaging.SystemdUnit(release.Name), "systemd.service", newData(linux, false)},
+		{"linux/" + packaging.UpdaterSystemdUnit(release.Name), "systemd-updater.service", newData(linux, false)},
 		{"linux/postinstall.sh", "systemd-postinstall.sh", newData(linux, false)},
 		{"linux/preremove.sh", "systemd-preremove.sh", newData(linux, false)},
 		{"linux/postremove.sh", "systemd-postremove.sh", newData(linux, false)},
 		{"alpine/" + packaging.OpenRCService(release.Name) + ".initd", "openrc.initd", newData(linux, false)},
+		{"alpine/" + packaging.UpdaterOpenRCService(release.Name) + ".initd", "openrc-updater.initd", newData(linux, false)},
 		{"alpine/preinstall.sh", "openrc-preinstall.sh", newData(linux, false)},
 		{"alpine/postinstall.sh", "openrc-install.sh", newData(linux, false)},
 		{"alpine/postupgrade.sh", "openrc-install.sh", newData(linux, true)},
 		{"alpine/preremove.sh", "openrc-preremove.sh", newData(linux, false)},
 		{"freebsd/" + packaging.RCService(release.Name), "freebsd.rc", newData(freebsd, false)},
+		{"freebsd/" + packaging.UpdaterRCService(release.Name), "freebsd-updater.rc", newData(freebsd, false)},
 		{"freebsd/post-install.sh", "freebsd-post-install.sh", newData(freebsd, false)},
+		{"freebsd/pre-deinstall.sh", "freebsd-pre-deinstall.sh", newData(freebsd, false)},
 	}
 	for _, output := range outputs {
 		var buffer bytes.Buffer

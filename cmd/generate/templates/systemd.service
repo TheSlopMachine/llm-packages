@@ -2,7 +2,7 @@
 [Unit]
 Description=[[systemd .Description]]
 Documentation=[[systemd .Homepage]]
-Wants=network-online.target
+Wants=network-online.target [[.UpdaterUnit]]
 After=network-online.target
 
 [Service]

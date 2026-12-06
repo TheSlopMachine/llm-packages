@@ -20,7 +20,7 @@
     "extract_to": "bin",
     "bin": "bin\\llm-router.exe",
     "post_install": [
-        "New-Item -ItemType Directory -Force -Path \"$dir\\share\\llm-router\" | Out-Null",
+        "New-Item -ItemType Directory -Force -Path (Split-Path \"$dir\\share\\llm-router\\package-manager\") | Out-Null",
         "Set-Content -Path \"$dir\\share\\llm-router\\package-manager\" -Value Scoop"
     ]
 }
