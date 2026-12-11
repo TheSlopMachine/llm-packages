@@ -32,7 +32,7 @@ Platform tables live where each format needs them: `render.go` (Scoop, Homebrew)
 
 Read-only git is allowed. Commit only when instructed. Commits carry no AI attribution. Never reset or amend.
 
-Push only under section 4.4 of `../llm-router/AGENTS.md`. Its section 14.1 holds the release order across lifecycle, llm-router and llm-packages.
+Push only under `../llm-router/.agents/skills/release-workflow/SKILL.md`. It holds the approval gate and the release order across lifecycle, llm-router and llm-packages.
 
 ## Verify
 
