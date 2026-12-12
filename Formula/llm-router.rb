@@ -2,28 +2,28 @@
 class LlmRouter < Formula
   desc "Self-contained OpenAI-compatible LLM routing gateway"
   homepage "https://github.com/TheSlopMachine/llm-router"
-  version "2.2"
+  version "2.3"
   license "MIT"
 
   on_macos do
     on_arm do
-      url "https://github.com/TheSlopMachine/llm-router/releases/download/v2.2/llm-router_darwin_arm64.zip"
-      sha256 "fd483ff100dd1148c39f6fa0766e54a2fbae67ffdd314c7884d44c721eaad600"
+      url "https://github.com/TheSlopMachine/llm-router/releases/download/v2.3/llm-router_darwin_arm64.zip"
+      sha256 "9b1140e9bed5ce8b286a569dc16aae5f73f17c8bd5333707476754fdd66460a4"
     end
     on_intel do
-      url "https://github.com/TheSlopMachine/llm-router/releases/download/v2.2/llm-router_darwin_amd64.zip"
-      sha256 "a7f6cfb3142081b94c373c553d6ce03dd14a30a3db4397d235b71f04cac4d43e"
+      url "https://github.com/TheSlopMachine/llm-router/releases/download/v2.3/llm-router_darwin_amd64.zip"
+      sha256 "c287bbdcde32be58da09a3f65f8485c46316d5c1818739c71aed413e5a9da280"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/TheSlopMachine/llm-router/releases/download/v2.2/llm-router_linux_arm64.zip"
-      sha256 "8fed942656a51e7a7ca9e536ee57f98830da10fece310bd2465aac405101f34a"
+      url "https://github.com/TheSlopMachine/llm-router/releases/download/v2.3/llm-router_linux_arm64.zip"
+      sha256 "146683f91db13a686a4e91367b0b7f680e2d0a68db3bb38aae519c2a2550e1fc"
     end
     on_intel do
-      url "https://github.com/TheSlopMachine/llm-router/releases/download/v2.2/llm-router_linux_amd64.zip"
-      sha256 "899161c3618afca4b3c86bc2277dfa3b02e41eeaedcf3ce331f641aa55fbee0d"
+      url "https://github.com/TheSlopMachine/llm-router/releases/download/v2.3/llm-router_linux_amd64.zip"
+      sha256 "32872875bc53b6c369e6ebc77d4618bab1a606f2d095543b82a7c886b99e26e0"
     end
   end
 

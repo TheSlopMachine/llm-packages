@@ -14,56 +14,56 @@
         "configuration_file": ".env",
         "environment_prefix": "LLM_ROUTER_"
     },
-    "version": "2.2",
-    "tag": "v2.2",
+    "version": "2.3",
+    "tag": "v2.3",
     "assets": {
         "darwin_amd64": {
-            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.2/llm-router_darwin_amd64.zip",
-            "sha256": "a7f6cfb3142081b94c373c553d6ce03dd14a30a3db4397d235b71f04cac4d43e"
+            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.3/llm-router_darwin_amd64.zip",
+            "sha256": "c287bbdcde32be58da09a3f65f8485c46316d5c1818739c71aed413e5a9da280"
         },
         "darwin_arm64": {
-            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.2/llm-router_darwin_arm64.zip",
-            "sha256": "fd483ff100dd1148c39f6fa0766e54a2fbae67ffdd314c7884d44c721eaad600"
+            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.3/llm-router_darwin_arm64.zip",
+            "sha256": "9b1140e9bed5ce8b286a569dc16aae5f73f17c8bd5333707476754fdd66460a4"
         },
         "freebsd_386": {
-            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.2/llm-router_freebsd_386.zip",
-            "sha256": "f3cf54d79a129ce6b7bf9c2e55fa38cef54b05616ae941080bb9854b7e077eba"
+            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.3/llm-router_freebsd_386.zip",
+            "sha256": "ada05b4f3e483269c7ec14c28e874b37b2ea3cd7692a18f8f150b6e0809aee63"
         },
         "freebsd_amd64": {
-            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.2/llm-router_freebsd_amd64.zip",
-            "sha256": "5598f24ca51141236cbdb05a26bc58078713abc427418935b4967a7719b3d133"
+            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.3/llm-router_freebsd_amd64.zip",
+            "sha256": "9f2fa6c2b767558aa32b21bbd0d749dd161d841afe7720fa011397439f0090f0"
         },
         "freebsd_arm64": {
-            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.2/llm-router_freebsd_arm64.zip",
-            "sha256": "68b92ae05c8fcab8f29befad439e8007df2751d194b1dbc2c6fca817b0a921b7"
+            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.3/llm-router_freebsd_arm64.zip",
+            "sha256": "120f990007b44b5a922972f264d0889e014b99aa03ec39fac251155ae6245927"
         },
         "linux_386": {
-            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.2/llm-router_linux_386.zip",
-            "sha256": "dcb05469136733f8d04f33e8437078d14869a114ae5d4f7259ec3d8281a0aef8"
+            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.3/llm-router_linux_386.zip",
+            "sha256": "731d743f34b38b93fcf0a6ed81c85edcd2eb3e221e3bd0e37c48fad502fba66e"
         },
         "linux_amd64": {
-            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.2/llm-router_linux_amd64.zip",
-            "sha256": "899161c3618afca4b3c86bc2277dfa3b02e41eeaedcf3ce331f641aa55fbee0d"
+            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.3/llm-router_linux_amd64.zip",
+            "sha256": "32872875bc53b6c369e6ebc77d4618bab1a606f2d095543b82a7c886b99e26e0"
         },
         "linux_arm": {
-            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.2/llm-router_linux_arm.zip",
-            "sha256": "2cb41337d788bc2386636fd9c64e036d3a1158ecbcbc7fb2927e621b872177f5"
+            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.3/llm-router_linux_arm.zip",
+            "sha256": "5331346ae6fcc70ffe1d4e9ce0427325a46a24bdc58d0894a2f1e81f169759f0"
         },
         "linux_arm64": {
-            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.2/llm-router_linux_arm64.zip",
-            "sha256": "8fed942656a51e7a7ca9e536ee57f98830da10fece310bd2465aac405101f34a"
+            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.3/llm-router_linux_arm64.zip",
+            "sha256": "146683f91db13a686a4e91367b0b7f680e2d0a68db3bb38aae519c2a2550e1fc"
         },
         "windows_386": {
-            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.2/llm-router_windows_386.zip",
-            "sha256": "d1cae4d9549c0258e2d78cefaf52dd1335646c45359315b52638d702cd5a97ed"
+            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.3/llm-router_windows_386.zip",
+            "sha256": "3fdce2a84130705c04df6bd403d3ae01b8ef75cdd1c5ae2c6ea19f2179113fa5"
         },
         "windows_amd64": {
-            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.2/llm-router_windows_amd64.zip",
-            "sha256": "4730786addba1a786580dacf2d0a67a0b7d474864b7ff2b28de29a6a09ecf860"
+            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.3/llm-router_windows_amd64.zip",
+            "sha256": "9de4d807e6233677a54c5c7580a28da18c6bea6457d851251d4a11ef72ab0cc0"
         },
         "windows_arm64": {
-            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.2/llm-router_windows_arm64.zip",
-            "sha256": "64ff460f2c3b2831316ff7886fad398dfe8a4f90398378d0a51d08bd07c23d30"
+            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v2.3/llm-router_windows_arm64.zip",
+            "sha256": "d1fc4542b43bd63e7e0d9d18152e6ae686327eca50d1075f5394a35198c20f6d"
         }
     }
 }
