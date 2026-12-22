@@ -22,14 +22,20 @@ command=/usr/sbin/daemon
 command_args="-f -P ${pidfile} -r -R 5 -S -T llm-router /usr/local/bin/llm-router serve --launched-by daemon"
 start_precmd=llm_router_prestart
 start_postcmd=llm_router_poststart
+stop_postcmd=llm_router_poststop
 
 llm_router_prestart() {
 	install -d -m 0750 -o llm-router -g llm-router /var/run/llm-router
 }
 
-# The update agent runs whenever the service runs.
+# The update agent runs whenever the service runs, and only then.
 llm_router_poststart() {
 	service llm_router_updater onestatus >/dev/null 2>&1 || service llm_router_updater onestart
+}
+
+llm_router_poststop() {
+	service llm_router_updater onestatus >/dev/null 2>&1 && service llm_router_updater onestop
+	return 0
 }
 
 run_rc_command "$1"

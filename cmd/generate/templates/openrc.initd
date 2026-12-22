@@ -20,3 +20,8 @@ depend() {
 start_pre() {
 	checkpath --directory --owner [[.Name]]:[[.Name]] --mode 0750 /var/log/[[.Name]]
 }
+
+# The update agent runs only while the service runs.
+stop_post() {
+	rc-service --ifstarted [[.UpdaterOpenRCService]] stop
+}

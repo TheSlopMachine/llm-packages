@@ -22,14 +22,20 @@ command=/usr/sbin/daemon
 command_args="-f -P ${pidfile} -r -R 5 -S -T [[.Name]] [[.Command]]"
 start_precmd=[[.RCName]]_prestart
 start_postcmd=[[.RCName]]_poststart
+stop_postcmd=[[.RCName]]_poststop
 
 [[.RCName]]_prestart() {
 	install -d -m 0750 -o [[.Name]] -g [[.Name]] /var/run/[[.Name]]
 }
 
-# The update agent runs whenever the service runs.
+# The update agent runs whenever the service runs, and only then.
 [[.RCName]]_poststart() {
 	service [[.UpdaterRCName]] onestatus >/dev/null 2>&1 || service [[.UpdaterRCName]] onestart
+}
+
+[[.RCName]]_poststop() {
+	service [[.UpdaterRCName]] onestatus >/dev/null 2>&1 && service [[.UpdaterRCName]] onestop
+	return 0
 }
 
 run_rc_command "$1"
