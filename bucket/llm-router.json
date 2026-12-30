@@ -1,20 +1,20 @@
 {
-    "version": "4.0",
+    "version": "4.0.1",
     "description": "Self-contained OpenAI-compatible LLM routing gateway",
     "homepage": "https://github.com/TheSlopMachine/llm-router",
     "license": "MIT",
     "architecture": {
         "32bit": {
-            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v4.0/llm-router_windows_386.zip",
-            "hash": "a083d1057a0e29f65c4cc7eea4d864f17a482267328268bbfd170ce107e1d5c4"
+            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v4.0.1/llm-router_windows_386.zip",
+            "hash": "d6b560d6dbf51faee35bc890b9ff5c49a6d6ab6d26bc0a4ddd7aeeec06c07221"
         },
         "64bit": {
-            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v4.0/llm-router_windows_amd64.zip",
-            "hash": "219d15e521445c64ff4d0c2e47f01f4b456ead61461be1c134a67fe5b909b609"
+            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v4.0.1/llm-router_windows_amd64.zip",
+            "hash": "c1839128b78e5c8470119655ebb32d156d3bef74c6a2ed93fc3f5ced57836dda"
         },
         "arm64": {
-            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v4.0/llm-router_windows_arm64.zip",
-            "hash": "c1002815dd330e08e9c6b7eccc442e76c2c294bd925a575a6cee6c970b9f0046"
+            "url": "https://github.com/TheSlopMachine/llm-router/releases/download/v4.0.1/llm-router_windows_arm64.zip",
+            "hash": "405c8a8f297601cfe277395c2c6b4876a0f28c2b0f4a88567e27f08e9feca270"
         }
     },
     "extract_to": "bin",
