@@ -94,6 +94,7 @@ type serviceData struct {
 	UpdaterLogPath       string
 	UpdaterRCName        string
 	UpdaterPidFile       string
+	UpdaterActivePath    string
 	// ConfigurationVariable names the configuration file for the agent:
 	// root would otherwise read its own file first.
 	ConfigurationVariable string
@@ -114,8 +115,12 @@ func renderService(release Release, files map[string][]byte) error {
 	if err != nil {
 		return err
 	}
-	newData := func(platform servicePlatform, restart bool) serviceData {
+	newData := func(platform servicePlatform, goos string, restart bool) (serviceData, error) {
 		binary := platform.Binaries + "/" + release.Binary
+		runtimeDirectory, found := packaging.UpdaterRuntimeDirectory(release.Name, goos)
+		if !found {
+			return serviceData{}, fmt.Errorf("lifecycle defines no updater runtime directory on %s", goos)
+		}
 		return serviceData{
 			Release:               release,
 			Platform:              platform,
@@ -133,8 +138,22 @@ func renderService(release Release, files map[string][]byte) error {
 			UpdaterLogPath:        packaging.UpdaterOpenRCLogPath(release.Name),
 			UpdaterRCName:         packaging.UpdaterRCService(release.Name),
 			UpdaterPidFile:        "/var/run/" + packaging.UpdaterOpenRCService(release.Name) + ".pid",
+			UpdaterActivePath:     runtimeDirectory + "/" + packaging.UpdaterActiveFile,
 			ConfigurationVariable: release.Service.EnvironmentPrefix + configuration.FileVariable + "=" + platform.Configuration + "/" + release.Service.ConfigurationFile,
-		}
+		}, nil
+	}
+
+	linuxData, err := newData(linux, "linux", false)
+	if err != nil {
+		return err
+	}
+	alpineUpgradeData, err := newData(linux, "linux", true)
+	if err != nil {
+		return err
+	}
+	freebsdData, err := newData(freebsd, "freebsd", false)
+	if err != nil {
+		return err
 	}
 
 	for _, platformName := range []string{"linux", "freebsd"} {
@@ -146,21 +165,21 @@ func renderService(release Release, files map[string][]byte) error {
 		template string
 		data     serviceData
 	}{
-		{"linux/" + packaging.SystemdUnit(release.Name), "systemd.service", newData(linux, false)},
-		{"linux/" + packaging.UpdaterSystemdUnit(release.Name), "systemd-updater.service", newData(linux, false)},
-		{"linux/postinstall.sh", "systemd-postinstall.sh", newData(linux, false)},
-		{"linux/preremove.sh", "systemd-preremove.sh", newData(linux, false)},
-		{"linux/postremove.sh", "systemd-postremove.sh", newData(linux, false)},
-		{"alpine/" + packaging.OpenRCService(release.Name) + ".initd", "openrc.initd", newData(linux, false)},
-		{"alpine/" + packaging.UpdaterOpenRCService(release.Name) + ".initd", "openrc-updater.initd", newData(linux, false)},
-		{"alpine/preinstall.sh", "openrc-preinstall.sh", newData(linux, false)},
-		{"alpine/postinstall.sh", "openrc-install.sh", newData(linux, false)},
-		{"alpine/postupgrade.sh", "openrc-install.sh", newData(linux, true)},
-		{"alpine/preremove.sh", "openrc-preremove.sh", newData(linux, false)},
-		{"freebsd/" + packaging.RCService(release.Name), "freebsd.rc", newData(freebsd, false)},
-		{"freebsd/" + packaging.UpdaterRCService(release.Name), "freebsd-updater.rc", newData(freebsd, false)},
-		{"freebsd/post-install.sh", "freebsd-post-install.sh", newData(freebsd, false)},
-		{"freebsd/pre-deinstall.sh", "freebsd-pre-deinstall.sh", newData(freebsd, false)},
+		{"linux/" + packaging.SystemdUnit(release.Name), "systemd.service", linuxData},
+		{"linux/" + packaging.UpdaterSystemdUnit(release.Name), "systemd-updater.service", linuxData},
+		{"linux/postinstall.sh", "systemd-postinstall.sh", linuxData},
+		{"linux/preremove.sh", "systemd-preremove.sh", linuxData},
+		{"linux/postremove.sh", "systemd-postremove.sh", linuxData},
+		{"alpine/" + packaging.OpenRCService(release.Name) + ".initd", "openrc.initd", linuxData},
+		{"alpine/" + packaging.UpdaterOpenRCService(release.Name) + ".initd", "openrc-updater.initd", linuxData},
+		{"alpine/preinstall.sh", "openrc-preinstall.sh", linuxData},
+		{"alpine/postinstall.sh", "openrc-install.sh", linuxData},
+		{"alpine/postupgrade.sh", "openrc-install.sh", alpineUpgradeData},
+		{"alpine/preremove.sh", "openrc-preremove.sh", linuxData},
+		{"freebsd/" + packaging.RCService(release.Name), "freebsd.rc", freebsdData},
+		{"freebsd/" + packaging.UpdaterRCService(release.Name), "freebsd-updater.rc", freebsdData},
+		{"freebsd/post-install.sh", "freebsd-post-install.sh", freebsdData},
+		{"freebsd/pre-deinstall.sh", "freebsd-pre-deinstall.sh", freebsdData},
 	}
 	for _, output := range outputs {
 		var buffer bytes.Buffer

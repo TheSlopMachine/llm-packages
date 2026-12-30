@@ -13,6 +13,13 @@ Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
 PrivateTmp=true
+# Stop the update agent on a manual stop of this unit, except while an active
+# update holds [[.UpdaterActivePath]] (checked by live PID so a crashed updater
+# never blocks future stops) or while a restart or crash recovery is in flight
+# (the unit job is not "stop"). Never move this to PartOf= or BindsTo= on
+# [[.UpdaterUnit]]: the updater stops this unit during an upgrade, and
+# propagating that stop kills the updater mid-flight.
+ExecStopPost=+/bin/sh -c 'if [ -r [[systemd .UpdaterActivePath]] ] && IFS= read -r pid < [[systemd .UpdaterActivePath]]; then case "$$pid" in ""|0*|*[!0-9]*) ;; *) kill -0 "$$pid" 2>/dev/null && exit 0 ;; esac; fi; set -- $$(systemctl list-jobs --no-legend --no-pager [[systemd .Unit]] 2>/dev/null); [ "$$3" = "stop" ] || exit 0; exec systemctl --no-block stop [[systemd .UpdaterUnit]]'
 
 [Install]
 WantedBy=multi-user.target

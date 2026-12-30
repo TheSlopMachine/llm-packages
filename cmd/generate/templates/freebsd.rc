@@ -28,12 +28,22 @@ stop_postcmd=[[.RCName]]_poststop
 	install -d -m 0750 -o [[.Name]] -g [[.Name]] /var/run/[[.Name]]
 }
 
-# The update agent runs whenever the service runs, and only then.
+# The update agent runs whenever the service runs. Stopping the service stops
+# the agent too, except while an active update holds [[.UpdaterActivePath]]
+# (checked by live PID so a crashed updater never blocks future stops).
+# Never remove this guard: the update agent stops this service during an
+# upgrade, and stopping the agent there kills the update mid-flight.
 [[.RCName]]_poststart() {
 	service [[.UpdaterRCName]] onestatus >/dev/null 2>&1 || service [[.UpdaterRCName]] onestart
 }
 
 [[.RCName]]_poststop() {
+	if [ -r [[shell .UpdaterActivePath]] ] && IFS= read -r _updating_pid < [[shell .UpdaterActivePath]]; then
+		case "$_updating_pid" in
+			''|0*|*[!0-9]*) ;;
+			*) kill -0 "$_updating_pid" 2>/dev/null && return 0 ;;
+		esac
+	fi
 	service [[.UpdaterRCName]] onestatus >/dev/null 2>&1 && service [[.UpdaterRCName]] onestop
 	return 0
 }

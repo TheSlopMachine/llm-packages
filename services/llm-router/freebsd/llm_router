@@ -28,12 +28,22 @@ llm_router_prestart() {
 	install -d -m 0750 -o llm-router -g llm-router /var/run/llm-router
 }
 
-# The update agent runs whenever the service runs, and only then.
+# The update agent runs whenever the service runs. Stopping the service stops
+# the agent too, except while an active update holds /var/run/llm-router-update/updating
+# (checked by live PID so a crashed updater never blocks future stops).
+# Never remove this guard: the update agent stops this service during an
+# upgrade, and stopping the agent there kills the update mid-flight.
 llm_router_poststart() {
 	service llm_router_updater onestatus >/dev/null 2>&1 || service llm_router_updater onestart
 }
 
 llm_router_poststop() {
+	if [ -r '/var/run/llm-router-update/updating' ] && IFS= read -r _updating_pid < '/var/run/llm-router-update/updating'; then
+		case "$_updating_pid" in
+			''|0*|*[!0-9]*) ;;
+			*) kill -0 "$_updating_pid" 2>/dev/null && return 0 ;;
+		esac
+	fi
 	service llm_router_updater onestatus >/dev/null 2>&1 && service llm_router_updater onestop
 	return 0
 }

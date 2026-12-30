@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -180,18 +181,18 @@ func TestRenderService(t *testing.T) {
 	want := map[string][]string{
 		"linux/configuration":            {"# Package configuration. The service and `sudo llm-tool` read this file.\n"},
 		"freebsd/configuration":          {"`sudo llm-tool config list` shows every setting and its default.\n"},
-		"linux/llm-tool.service":         {"Description=Tool 100%%\n", "Wants=network-online.target llm-tool-updater.service\n", "ExecStart=/usr/bin/llm-tool serve --launched-by daemon\n", "User=llm-tool\n"},
+		"linux/llm-tool.service":         {"Description=Tool 100%%\n", "Wants=network-online.target llm-tool-updater.service\n", "ExecStart=/usr/bin/llm-tool serve --launched-by daemon\n", "User=llm-tool\n", "ExecStopPost=+/bin/sh -c 'if [ -r /run/llm-tool-update/updating ]", `exec systemctl --no-block stop llm-tool-updater.service'`},
 		"linux/llm-tool-updater.service": {"Environment=LLM_TOOL_CONFIGURATION_FILE=/etc/llm-tool/.env\n", "ExecStart=/usr/bin/llm-tool update-agent\n", "Restart=always\n", "StartLimitIntervalSec=0\n"},
 		"linux/postinstall.sh":           {"useradd --system --gid llm-tool --home-dir /var/lib/llm-tool", "chown llm-tool:llm-tool /etc/llm-tool /var/lib/llm-tool /var/cache/llm-tool /etc/llm-tool/.env\n", "systemctl try-restart llm-tool.service"},
 		"linux/preremove.sh":             {"systemctl disable --now llm-tool.service\n", "systemctl stop llm-tool-updater.service\n"},
 		"linux/postremove.sh":            {"systemctl daemon-reload"},
-		"alpine/llm-tool.initd":          {"command=/usr/bin/llm-tool\n", "command_args='serve --launched-by daemon'\n", "export HOME=/var/lib/llm-tool\n", "output_log=/var/log/llm-tool/llm-tool.log\n", "want llm-tool-updater\n"},
+		"alpine/llm-tool.initd":          {"command=/usr/bin/llm-tool\n", "command_args='serve --launched-by daemon'\n", "export HOME=/var/lib/llm-tool\n", "output_log=/var/log/llm-tool/llm-tool.log\n", "want llm-tool-updater\n", "[ -r '/run/llm-tool-update/updating' ]", "rc-service --ifstarted llm-tool-updater stop\n"},
 		"alpine/llm-tool-updater.initd":  {"command=/usr/bin/llm-tool\n", "command_args='update-agent'\n", "respawn_max=0\n", "output_log=/var/log/llm-tool-updater.log\n", "export 'LLM_TOOL_CONFIGURATION_FILE=/etc/llm-tool/.env'\n"},
 		"alpine/preinstall.sh":           {"adduser -S -D -H -h /var/lib/llm-tool"},
 		"alpine/postinstall.sh":          {"chown llm-tool:llm-tool /var/lib/llm-tool /var/cache/llm-tool /etc/llm-tool/.env\n"},
 		"alpine/postupgrade.sh":          {"rc-service --ifstarted llm-tool restart"},
 		"alpine/preremove.sh":            {"rc-service --ifstarted llm-tool stop\n", "rc-service --ifstarted llm-tool-updater stop\n"},
-		"freebsd/llm_tool":               {"name=llm_tool\n", "# REQUIRE: LOGIN NETWORKING llm_tool_updater\n", `llm_tool_env="HOME=/var/db/llm-tool"`, "-T llm-tool /usr/local/bin/llm-tool serve --launched-by daemon\"", "service llm_tool_updater onestatus >/dev/null 2>&1 || service llm_tool_updater onestart\n"},
+		"freebsd/llm_tool":               {"name=llm_tool\n", "# REQUIRE: LOGIN NETWORKING llm_tool_updater\n", `llm_tool_env="HOME=/var/db/llm-tool"`, "-T llm-tool /usr/local/bin/llm-tool serve --launched-by daemon\"", "service llm_tool_updater onestatus >/dev/null 2>&1 || service llm_tool_updater onestart\n", "[ -r '/var/run/llm-tool-update/updating' ]", "service llm_tool_updater onestop\n"},
 		"freebsd/llm_tool_updater":       {"name=llm_tool_updater\n", ": ${llm_tool_updater_enable:=${llm_tool_enable:-NO}}\n", "llm_tool_updater_env='LLM_TOOL_CONFIGURATION_FILE=/usr/local/etc/llm-tool/.env'\n", "pidfile=/var/run/llm-tool-updater.pid\n", "-T llm-tool-updater /usr/local/bin/llm-tool update-agent\""},
 		"freebsd/post-install.sh":        {"\nset -e\n", "pw useradd llm-tool -g llm-tool -d /var/db/llm-tool", "pkill -TERM -P \"$(cat /var/run/llm-tool/llm-tool.pid)\" || [ $? -eq 1 ]"},
 		"freebsd/pre-deinstall.sh":       {"if [ -n \"${PKG_UPGRADE:-}\" ]; then\n\texit 0\n", "for service in llm_tool llm_tool_updater; do\n"},
@@ -241,6 +242,145 @@ func TestRenderService(t *testing.T) {
 	none := map[string][]byte{}
 	if err := renderService(testRelease("linux_amd64"), none); err != nil || len(none) != 0 {
 		t.Errorf("release without service: files = %v, err = %v; want none", keys(none), err)
+	}
+
+	// Propagating stop from the main unit via systemd directives kills the
+	// update agent mid-update whenever it stops the main unit.
+	updaterUnit := string(files[filepath.Join("services", "llm-tool", "linux", "llm-tool-updater.service")])
+	for _, forbidden := range []string{"\nPartOf=", "\nBindsTo=", "\nStopWhenUnneeded="} {
+		if strings.Contains(updaterUnit, forbidden) {
+			t.Errorf("llm-tool-updater.service contains %q:\n%s", strings.TrimSpace(forbidden), updaterUnit)
+		}
+	}
+	for file, marker := range map[string]string{
+		"linux/llm-tool.service": "/run/llm-tool-update/updating",
+		"alpine/llm-tool.initd":  "/run/llm-tool-update/updating",
+		"freebsd/llm_tool":       "/var/run/llm-tool-update/updating",
+	} {
+		content := string(files[filepath.Join("services", "llm-tool", filepath.FromSlash(file))])
+		for _, required := range []string{marker, "kill -0", "0*|*[!0-9]*)"} {
+			if !strings.Contains(content, required) {
+				t.Errorf("%s misses %q:\n%s", file, required, content)
+			}
+		}
+	}
+}
+
+func TestStopHooksPreserveActiveUpdater(t *testing.T) {
+	sh, err := exec.LookPath("sh")
+	if err != nil {
+		t.Skip("sh not available")
+	}
+	release := testRelease("linux_amd64")
+	release.Service = testService()
+	files := map[string][]byte{}
+	if err := renderService(release, files); err != nil {
+		t.Fatal(err)
+	}
+
+	// Extract the shell snippet after "ExecStopPost=+/bin/sh -c '" and unescape
+	// systemd's "$$" so we execute the exact script systemd passes to /bin/sh.
+	unit := string(files[filepath.Join("services", "llm-tool", "linux", "llm-tool.service")])
+	const prefix = "ExecStopPost=+/bin/sh -c '"
+	start := strings.Index(unit, prefix)
+	if start < 0 {
+		t.Fatalf("missing ExecStopPost in unit:\n%s", unit)
+	}
+	systemdBody := strings.TrimSuffix(strings.SplitN(unit[start+len(prefix):], "\n", 2)[0], "'")
+	systemdBody = strings.ReplaceAll(systemdBody, "$$", "$")
+
+	extractFunction := func(path, name string) string {
+		content := string(files[filepath.Join("services", "llm-tool", filepath.FromSlash(path))])
+		idx := strings.Index(content, name+"() {")
+		if idx < 0 {
+			t.Fatalf("missing %s in %s:\n%s", name, path, content)
+		}
+		end := strings.Index(content[idx:], "\n}\n")
+		if end < 0 {
+			t.Fatalf("unterminated %s in %s", name, path)
+		}
+		return content[idx:idx+end+3] + "\n" + name + "\n"
+	}
+
+	deadOutput, err := exec.Command(sh, "-c", "echo $$").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	deadPID := strings.TrimSpace(string(deadOutput))
+
+	runHook := func(t *testing.T, script, runtimePath, markerContent, jobType string) bool {
+		t.Helper()
+		dir := t.TempDir()
+		binDir := filepath.Join(dir, "bin")
+		if err := os.MkdirAll(binDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		logFile := filepath.Join(dir, "stopped")
+		markerFile := filepath.Join(dir, "updating")
+		setupMarker := ""
+		if markerContent != "" {
+			setupMarker = "printf '%b' \"" + markerContent + "\" > '" + filepath.ToSlash(markerFile) + "'\n"
+		}
+		stubs := map[string]string{
+			"service":    "#!/bin/sh\nif [ \"$2\" = onestatus ]; then exit 0; fi\nif [ \"$2\" = onestop ]; then echo \"$*\" >> '" + filepath.ToSlash(logFile) + "'; fi\n",
+			"rc-service": "#!/bin/sh\necho \"$*\" >> '" + filepath.ToSlash(logFile) + "'\n",
+			"systemctl":  "#!/bin/sh\nif [ \"$1\" = list-jobs ]; then if [ -n '" + jobType + "' ]; then echo \"42 llm-tool.service " + jobType + " running\"; fi; exit 0; fi\necho \"$*\" >> '" + filepath.ToSlash(logFile) + "'\n",
+		}
+		for name, body := range stubs {
+			stubPath := filepath.Join(binDir, name)
+			if err := os.WriteFile(stubPath, []byte(body), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		replaced := strings.ReplaceAll(script, runtimePath, filepath.ToSlash(markerFile))
+		fullScript := setupMarker + replaced
+		if output, err := exec.Command(sh, "-n", "-c", replaced).CombinedOutput(); err != nil {
+			t.Fatalf("hook syntax check failed: %v\n%s\nscript:\n%s", err, output, replaced)
+		}
+		command := exec.Command(sh, "-c", fullScript)
+		command.Env = []string{"PATH=" + binDir + string(os.PathListSeparator) + os.Getenv("PATH")}
+		if output, err := command.CombinedOutput(); err != nil {
+			t.Fatalf("hook failed: %v\n%s\nscript:\n%s", err, output, fullScript)
+		}
+		_, err := os.Stat(logFile)
+		return err == nil
+	}
+
+	hooks := []struct {
+		name        string
+		script      string
+		runtimePath string
+		isSystemd   bool
+	}{
+		{"freebsd", extractFunction("freebsd/llm_tool", "llm_tool_poststop"), "/var/run/llm-tool-update/updating", false},
+		{"openrc", extractFunction("alpine/llm-tool.initd", "stop_post"), "/run/llm-tool-update/updating", false},
+		{"systemd", systemdBody, "/run/llm-tool-update/updating", true},
+	}
+	cases := []struct {
+		name   string
+		marker string
+		job    string
+		want   bool
+	}{
+		{"manual stop", "", "stop", true},
+		{"live agent update", "$$\\nagent\\n", "stop", false},
+		{"live cli update", "$$\\ncli\\n", "stop", false},
+		{"dead pid marker", deadPID + "\\nagent\\n", "stop", true},
+		{"zero pid marker", "0\\nagent\\n", "stop", true},
+		{"garbage marker", "bad\\nagent\\n", "stop", true},
+		{"systemd restart", "", "restart", false},
+		{"systemd crash", "", "", false},
+	}
+	for _, hook := range hooks {
+		for _, tc := range cases {
+			if !hook.isSystemd && (tc.name == "systemd restart" || tc.name == "systemd crash") {
+				continue
+			}
+			got := runHook(t, hook.script, hook.runtimePath, tc.marker, tc.job)
+			if got != tc.want {
+				t.Errorf("%s / %s: stopped updater = %v, want %v", hook.name, tc.name, got, tc.want)
+			}
+		}
 	}
 }
 

@@ -21,7 +21,17 @@ start_pre() {
 	checkpath --directory --owner [[.Name]]:[[.Name]] --mode 0750 /var/log/[[.Name]]
 }
 
-# The update agent runs only while the service runs.
+# Stopping the service stops the update agent too, except while an active
+# update holds [[.UpdaterActivePath]] (checked by live PID so a crashed updater
+# never blocks future stops). Never remove this guard: the update agent stops
+# this service during an upgrade, and stopping the agent there kills the update
+# mid-flight.
 stop_post() {
+	if [ -r [[shell .UpdaterActivePath]] ] && IFS= read -r _updating_pid < [[shell .UpdaterActivePath]]; then
+		case "$_updating_pid" in
+			''|0*|*[!0-9]*) ;;
+			*) kill -0 "$_updating_pid" 2>/dev/null && return 0 ;;
+		esac
+	fi
 	rc-service --ifstarted [[.UpdaterOpenRCService]] stop
 }
