@@ -2,4 +2,4 @@ module github.com/TheSlopMachine/llm-packages
 
 go 1.27.1
 
-require github.com/TheSlopMachine/lifecycle v1.0.2
+require github.com/TheSlopMachine/lifecycle v1.1.0
